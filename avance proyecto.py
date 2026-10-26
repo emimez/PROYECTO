@@ -10,8 +10,14 @@ def asegurar_no_negativo(valor):
 def mostrar_estadisticas(nombre, vida, zombies, dias, comida, agua, municion, medicinas):
     print("\n--- ESTADO DE", nombre.upper(), "(Dia", dias, ") ---")
     ImprimirLento("Vida: " + str(vida))
-    ImprimirLento("Comida: " + str(comida) + " | Agua: " + str(agua))
-    ImprimirLento("Municion: " + str(municion) + " | Medicinas: " + str(medicinas))
+    inventario = [
+    ["Comida", comida],
+    ["Agua", agua],
+    ["Municion", municion],
+    ["Medicinas", medicinas]
+]
+    for recurso in inventario:
+        ImprimirLento(f"{recurso[0]}: {recurso[1]}")
     ImprimirLento("Zombies derrotados: " + str(zombies))
     ImprimirLento("-----------------------------------")
 
@@ -80,7 +86,7 @@ while vida > 0:
     if vida > 0:
         dias += 1
         time.sleep(1)
-if vida <= 0:
+if vida <= 0: 
     ImprimirLento("Te quedaste sin vida...") 
 ImprimirLento("Fin del juego. Sobreviviste " + str(dias) + " dias y derrotaste " + str(zombies) + " zombies.")
 juego_reiniciar = input("deseas comenzar de nuevo? (si/no): ")
