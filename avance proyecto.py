@@ -1,99 +1,236 @@
+# Apocalipsis Zombie: juego de supervivencia en consola.
+# El jugador explora durante varios dias, busca suministros y se enfrenta
+# a zombies.
+
+import os
 import random
 import time
-def ImprimirLento(texto):
+from datetime import datetime
+
+# Valores que no cambian durante el juego
+ancho = 40
+vida_maxima = 100
+
+# Frases y opciones que se eligen al azar
+frases_para_malos_resultados = [
+    "No encontraste nada...",
+    "Solo hay escombros.",
+    "El lugar ya fue saqueado.",
+    "Escuchas ruidos a lo lejos, mejor sigues caminando.",
+]
+frases_zombies = [
+    "Un zombie te ataca!",
+    "Un zombie sale de entre los autos!",
+    "Escuchas un gruñido detras de ti... es un zombie!",
+]
+suministros = ["agua", "comida", "municion", "medicinas", "nada", "casa"]
+eventos_casa = ["botiquin", "despensa", "zombie", "cama"]
+
+
+# Imprime el texto letra por letra
+def imprimir_lento(texto):
     for caracter in texto:
-        print(caracter, end='', flush=True)
+        print(caracter, end="", flush=True)
         time.sleep(0.05)
     print()
+
+
+# Limpia la consola en Windows, Mac o Linux
+def limpiar_pantalla():
+    os.system("cls" if os.name == "nt" else "clear")
+
+
+# Muestra un titulo centrado entre lineas de signos
+def titulo(texto):
+    print("=" * ancho)
+    print((" " + texto.upper() + " ").center(ancho, "="))
+    print("=" * ancho)
+
+
+# Regresa una barra de vida como texto
+def barra_vida(vida):
+    llenos = vida // 10
+    return "[" + "█" * llenos + "░" * (10 - llenos) + "] " + str(vida) + "%"
+
+
+# Pide una respuesta hasta que sea una de las opciones validas
+def leer_opcion(pregunta, opciones):
+    respuesta = input(pregunta).strip().lower()
+    while respuesta not in opciones:
+        imprimir_lento("Opcion invalida. Escribe: " + " / ".join(opciones))
+        respuesta = input(pregunta).strip().lower()
+    return respuesta
+
+
+# Pide el nombre del jugador y lo regresa con formato de titulo
+def pedir_nombre():
+    nombre = input("Escribe tu nombre: ").strip().title()
+    while nombre == "" or not nombre.replace(" ", "").isalpha():
+        nombre = input("Nombre invalido, escribe solo letras: ")
+        nombre = nombre.strip().title()
+    return nombre
+
+
+# Evita que un recurso quede por debajo de cero
 def asegurar_no_negativo(valor):
     return max(0, valor)
-def mostrar_estadisticas(nombre, vida, zombies, dias, comida, agua, municion, medicinas):
-    print("\n--- ESTADO DE", nombre.upper(), "(Dia", dias, ") ---")
-    ImprimirLento("Vida: " + str(vida))
-    inventario = [
-    ["Comida", comida],
-    ["Agua", agua],
-    ["Municion", municion],
-    ["Medicinas", medicinas]
-]
-    for recurso in inventario:
-        ImprimirLento(f"{recurso[0]}: {recurso[1]}")
-    ImprimirLento("Zombies derrotados: " + str(zombies))
-    ImprimirLento("-----------------------------------")
 
-nombre = input("Escribe tu nombre: ")
-vida = 100
-estadisticas = [random.randint(10, 40) for _ in range(4)]
-comida, agua, municion, medicinas = estadisticas
-dias, zombies = 1, 0
-Suministros = ["agua", "comida", "municion", "medicinas", "nada", "casa"]
 
-while vida > 0:
-    mostrar_estadisticas(nombre, vida, zombies, dias, comida, agua, municion, medicinas)
-    suministro = random.choice(Suministros)
+# Muestra la vida, el inventario y los zombies derrotados
+def mostrar_estadisticas(nombre, vida, zombies, dias, inventario):
+    print()
+    titulo(f"{nombre} - Dia {dias}")
+    imprimir_lento("Vida: " + barra_vida(vida))
+    for recurso, cantidad in inventario.items():
+        # .ljust(10, ".") rellena con puntos para alinear las cantidades
+        imprimir_lento(recurso.capitalize().ljust(10, ".") + " "
+                       + str(cantidad))
+    imprimir_lento("Zombies derrotados: " + str(zombies))
+    print("-" * ancho)
+
+
+# Lo que pasa al entrar a una casa
+def explorar_casa(vida, inventario):
+    imprimir_lento("Entraste a la casa...")
+    evento = random.choice(eventos_casa)
+    if evento == "botiquin":
+        inventario["medicinas"] += 2
+        imprimir_lento("Encontraste un botiquin! +2 medicinas")
+    elif evento == "despensa":
+        inventario["comida"] += 15
+        inventario["agua"] += 15
+        imprimir_lento("Una despensa llena! +15 comida y +15 agua")
+    elif evento == "zombie":
+        vida -= 15
+        imprimir_lento("Un zombie escondido te mordio! -15 de vida")
+    else:
+        vida = min(vida_maxima, vida + 10)
+        imprimir_lento("Encontraste una cama y descansaste. +10 de vida")
+    return vida
+
+
+# Elige un hallazgo al azar y actualiza el inventario
+def buscar_suministros(vida, inventario):
+    suministro = random.choice(suministros)
 
     if suministro == "agua":
-        agua += 10
-        ImprimirLento("Encontraste agua! +10")
+        inventario["agua"] += 10
+        imprimir_lento("Encontraste agua! +10")
     elif suministro == "comida":
-        comida += 10
-        ImprimirLento("Encontraste comida! +10")
+        inventario["comida"] += 10
+        imprimir_lento("Encontraste comida! +10")
     elif suministro == "municion":
-        municion += 5
-        ImprimirLento("Encontraste municion! +5")
+        inventario["municion"] += 5
+        imprimir_lento("Encontraste municion! +5")
     elif suministro == "medicinas":
-        medicinas += 1
-        ImprimirLento("Encontraste medicinas! +1")
+        inventario["medicinas"] += 1
+        imprimir_lento("Encontraste medicinas! +1")
     elif suministro == "casa":
-        ImprimirLento("Encontraste una casa")
-        decision = input("Quieres entrar o pasar de largo? ")
-        while decision not in ("entrar", "pasar de largo", "pasar"):
-            ImprimirLento("Opcion invalida. Escribe 'entrar' o 'pasar'.")
-            decision = input("Quieres entrar o pasar de largo? ")
+        imprimir_lento("Encontraste una casa abandonada.")
+        decision = leer_opcion("Quieres entrar o pasar? ",
+                               ["entrar", "pasar"])
         if decision == "entrar":
-            ImprimirLento("Entraste a la casa...")
+            vida = explorar_casa(vida, inventario)
         else:
-            ImprimirLento("Decides seguir explorando")
+            imprimir_lento("Decides seguir explorando.")
     else:
-        ImprimirLento("No encontraste nada...")
+        imprimir_lento(random.choice(frases_para_malos_resultados))
+    return vida
 
-    comida = asegurar_no_negativo(comida)
-    agua = asegurar_no_negativo(agua)
-    municion = asegurar_no_negativo(municion)
-    medicinas = asegurar_no_negativo(medicinas)
 
-    time.sleep(1)
-    if random.choice([True, False]):
-        ImprimirLento("Un zombie te ataca!")
-        atacar = input("Atacar o huir? ")
-        while atacar not in ("atacar", "huir", "escapar"):
-            ImprimirLento("Opcion invalida. Escribe 'atacar' o 'huir'.")
-            atacar = input("Atacar o huir? ")
+# Pelea o huida contra un zombie. Regresa la vida y los zombies
+def ataque_zombie(vida, zombies, inventario):
+    imprimir_lento(random.choice(frases_zombies))
+    accion = leer_opcion("Atacar o huir? ", ["atacar", "huir"])
 
-        if atacar == "atacar" and municion >= 5:
-            municion -= 5
-            ImprimirLento("Disparaste a un zombie! -5 municion")
-            zombies += 1
-        elif atacar == "atacar":
-            ImprimirLento("No tienes suficiente municion! Pierdes 20 de vida.")
-            vida -= 20
-        else:
-            vida -= 20
-            ImprimirLento("Huiste del zombie!")
+    if accion == "atacar" and inventario["municion"] >= 5:
+        inventario["municion"] -= 5
+        zombies += 1
+        imprimir_lento("Disparaste al zombie! -5 municion")
+    elif accion == "atacar":
+        vida -= 20
+        imprimir_lento("No tienes suficiente municion! Pierdes 20 de vida.")
+    elif random.random() < 0.5:
+        imprimir_lento("Huiste sin que te tocara!")
+    else:
+        vida -= 10
+        imprimir_lento("Huiste, pero te alcanzo a rasguñar. -10 de vida")
+    return vida, zombies
 
-    municion = asegurar_no_negativo(municion)
-    vida = asegurar_no_negativo(vida - 10)
-    if vida > 0:
-        dias += 1
+
+# Gasta comida y agua al final del dia. Regresa la vida
+def terminar_dia(vida, inventario):
+    inventario["comida"] -= 5
+    inventario["agua"] -= 5
+    vida -= 5  # cansancio del dia
+    if inventario["comida"] < 0:
+        vida -= 15
+        imprimir_lento("No tienes comida, tienes hambre! -15 de vida")
+    if inventario["agua"] < 0:
+        vida -= 15
+        imprimir_lento("No tienes agua, tienes sed! -15 de vida")
+
+    for recurso in inventario:
+        inventario[recurso] = asegurar_no_negativo(inventario[recurso])
+    return asegurar_no_negativo(vida)
+
+
+# Una partida completa, desde pedir el nombre hasta el game over
+def jugar():
+    limpiar_pantalla()
+    titulo("Apocalipsis Zombie")
+    fecha = datetime.now().strftime("%d/%m/%Y %H:%M")
+    imprimir_lento("Partida iniciada: " + fecha)
+
+    nombre = pedir_nombre()
+    vida = vida_maxima
+    inventario = {
+        "comida": random.randint(10, 40),
+        "agua": random.randint(10, 40),
+        "municion": random.randint(10, 40),
+        "medicinas": random.randint(1, 3),
+    }
+    dias, zombies = 1, 0
+
+    while vida > 0:
         time.sleep(1)
-if vida <= 0: 
-    ImprimirLento("Te quedaste sin vida...") 
-ImprimirLento("Fin del juego. Sobreviviste " + str(dias) + " dias y derrotaste " + str(zombies) + " zombies.")
-juego_reiniciar = input("deseas comenzar de nuevo? (si/no): ")
-if juego_reiniciar=="si":
-    exec(open(__file__).read())
-elif juego_reiniciar=="no":
-    ImprimirLento("Gracias por jugar! Hasta la proxima.")
+        limpiar_pantalla()
+        mostrar_estadisticas(nombre, vida, zombies, dias, inventario)
 
-        
-        
+        if inventario["medicinas"] > 0 and vida < vida_maxima:
+            usar = leer_opcion("Quieres usar una medicina? (si/no): ",
+                               ["si", "no"])
+            if usar == "si":
+                inventario["medicinas"] -= 1
+                vida = min(vida_maxima, vida + 20)
+                imprimir_lento("Te curaste! +20 de vida -> "
+                               + barra_vida(vida))
+
+        vida = buscar_suministros(vida, inventario)
+
+        time.sleep(1)
+        if vida > 0 and random.choice([True, False]):
+            vida, zombies = ataque_zombie(vida, zombies, inventario)
+
+        vida = terminar_dia(vida, inventario)
+        if vida > 0:
+            dias += 1
+
+    print()
+    titulo("Game Over")
+    imprimir_lento("Te quedaste sin vida...")
+    imprimir_lento(f"{nombre}, sobreviviste {dias} dias y derrotaste "
+                   f"{zombies} zombies.")
+
+
+# Juega una partida y pregunta si se quiere repetir
+def main():
+    jugar()
+    while leer_opcion("Deseas comenzar de nuevo? (si/no): ",
+                      ["si", "no"]) == "si":
+        jugar()
+    imprimir_lento("Gracias por jugar! Hasta la proxima.")
+
+
+if __name__ == "__main__":
+    main()
